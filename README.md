@@ -1,46 +1,39 @@
 # Afterturn
 
-A local-first design for one ongoing conversation across multiple agent harnesses. The offline prototype simulates Antigravity delegating to Codex, reviewing evidence and asking for a follow-up.
+本地优先的多 Agent 任务协调层。通过一个主会话向不同的 Agent 分派工作，独立跟踪每项任务，直到结果通过验收。
 
-**只跟一个主 Agent 聊天，把具体工作交给不同的 Agent。** 你可以继续聊别的事，也可以随时进入某个任务，直接告诉执行它的 Agent 该怎么做。
+[English](README.en.md) · [架构设计](docs/architecture.md) · [交互设计](docs/product.md) · [运行原型](docs/prototype.md)
 
-比如你一句话交代两件事，修好 CSV 导出、查清搜索翻页重复的原因。你问一次进度，就能看到两项结果和还没做完的部分。补测由 agy 跟进，只有需要你决定的事项才留在主对话里等你处理。
+> **项目状态**　任务状态机和离线界面已可运行。Antigravity 与 Codex 的原生接入仍在设计中。
 
-**当前是设计原型。** 两个案例和回复都是预设的。演示不联网，不调用模型，不读取你的仓库，也不会执行命令。
+## 架构
 
-![两个工作区共用一个主对话。用户正在查看 CSV，仍可直接交回搜索任务。](docs/preview.png)
+Afterturn 将任务状态保存在对话之外。每个 Agent 使用自己的运行环境（Harness），保留原生会话、工具和权限。协调层负责记录交付条件、关联执行结果，并在需要验收或人工决定时唤醒主会话。
 
-## 试一遍
+![目标架构。Antigravity 通过 ACP 和 MCP 连接 Afterturn，后者通过 App Server 管理独立的 Codex 工作会话。](docs/runtime.svg)
 
-下载仓库后直接用浏览器打开 [prototype/index.html](prototype/index.html)。也可以在 macOS 终端执行以下命令。
+首个集成目标是用 [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) 协调多个 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 会话。一次请求可以拆成多项任务，每项任务可以在同一原生会话里执行多轮。用户接管其中一项时，其余任务可以继续。
+
+## 可靠性
+
+执行结束和验收通过是两个独立事件。如果测试命令成功退出，却只覆盖了两项验收条件中的一项，任务仍未完成。协调层会保留已有结果，要求原会话补测。
+
+| 场景 | 当前状态机的处理方式 |
+| --- | --- |
+| 多任务并行 | 从完整任务列表生成进度，优先列出需要用户处理的事项 |
+| 结果重复或迟到 | 校验任务、会话和执行轮次，拒绝过期结果 |
+| 用户中途接管 | 保留执行结果，暂停自动验收，交回后继续 |
+| 在另一工作区作出决定 | 按原消息对应的任务和轮次执行，拒绝重复操作 |
+| 刷新界面 | 重放本地操作记录，恢复尚未处理的任务和决定 |
+
+这些行为由[状态测试](tests/workflow.test.js)覆盖。原生进程中断、跨进程恢复和权限执行仍需集成验证。
+
+## 本地运行
 
 ```sh
 git clone https://github.com/xSCx/afterturn.git
 cd afterturn
-open prototype/index.html
-```
-
-- **让 agy 自己跟进。** 点击「模拟 Codex 交付」。第一轮缺一项证据，agy 会要求补测。主对话保持安静。点「全部进度」看缺项，点「追问」了解过程，再模拟补充证据。
-- **中途接管。** 点击「接管会话」，让 Codex 一起测两种结尾。模拟交付后，切换到另一个工作区。原任务的「交回验收」仍在主对话里，点一下就能完成验收。
-- **同时推进两件事。** 点左侧工作区切换任务。在右侧选「会话记录」查看经过。取消其中一项，再问「全部进度」，另一项仍会继续。
-
-演示只在当前浏览器保存操作记录。允许本地存储时，刷新可以继续。点击「重新开始」只重置这个演示。
-
-## 设计与进度
-
-[产品设计](docs/product.md) 讲清主对话、任务详情、接管和验收分别解决什么问题。[技术设计](docs/architecture.md) 说明怎样连接原生会话、避免重复派活，以及断线时如何恢复。
-
-- [x] 离线验证多项任务汇总、消息内操作、补测、接管、取消和事件重放。
-- [ ] 在临时样例仓库接通一个只读 Codex 会话，验证中断和恢复。
-- [ ] 让 agy 实际派发任务，收到结果后自动验收，记录每次唤醒的原因。
-- [ ] 验证权限边界和崩溃恢复，再开放独立工作区写入。
-
-## 运行测试
-
-使用 Node.js 22 或更高版本，无需安装依赖。
-
-```sh
 node --test tests/*.test.js
 ```
 
-测试覆盖原型的状态变化。两个 CLI 的兼容性和真实模型的验收质量仍待验证。
+测试使用 Node.js 22 或更高版本，无第三方依赖。浏览器可直接打开 `prototype/index.html`，无需启动服务或配置模型凭据。[查看界面与验证场景](docs/prototype.md)

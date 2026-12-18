@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 224" width="920" height="224" role="img" aria-labelledby="title desc">
+  <title id="title">Afterturn — proposed runtime architecture</title>
+  <desc id="desc">One Antigravity session delegates through Afterturn to independent Codex workers. Results return through the coordinator for review.</desc>
+  <style>
+    text {font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #e6edf6; font-size: 20px; font-weight: 550}
+    .label, .detail, .protocol {font: 14px ui-monospace, 'SFMono-Regular', Consolas, monospace; fill: #adbbcc}
+    .label {font-size: 12px; letter-spacing: 1.6px; fill: #aabbd1}
+    .detail {font-size: 13px}
+    .protocol {fill: #b0c9e8; font-size: 13px}
+    .node {fill: #1d2632; stroke: #475569}
+    .edge {fill: none; stroke: #86acf0; stroke-width: 1.5; marker-end: url(#arrow)}
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 7 4 0 7" fill="none" stroke="#86acf0" stroke-width="1.2"/>
+    </marker>
+  </defs>
+  <rect width="920" height="224" rx="13" fill="#121922"/>
+  <g text-anchor="middle">
+    <text x="132" y="43" class="label">MAIN SESSION</text>
+    <text x="460" y="43" class="label">COORDINATOR</text>
+    <text x="788" y="43" class="label">WORKER SESSIONS</text>
+    <rect class="node" x="34" y="71" width="196" height="94" rx="9"/>
+    <text x="132" y="113">Antigravity</text>
+    <text x="132" y="137" class="detail">Delegate · Review</text>
+    <rect x="339" y="63" width="242" height="110" rx="9" fill="#1a304a" stroke="#70a7ee"/>
+    <g transform="translate(391 88)">
+      <rect width="27" height="27" rx="7" fill="#91beff"/>
+      <path d="M6 8h10a5.2 5.2 0 0 1 0 10.4H8m3-3.5-3.5 3.5 3.5 3.5" fill="none" stroke="#162a43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7" cy="8" r="2.5" fill="#162a43"/>
+    </g>
+    <text x="480" y="109">Afterturn</text>
+    <text x="460" y="143" class="detail">Tasks · Runs · Decisions</text>
+    <rect class="node" x="702" y="61" width="186" height="92" rx="9"/>
+    <rect class="node" x="696" y="67" width="186" height="92" rx="9"/>
+    <rect class="node" x="690" y="73" width="186" height="92" rx="9"/>
+    <text x="783" y="113">Codex</text>
+    <text x="783" y="137" class="detail">Execute · Report</text>
+    <path class="edge" d="M230 105H338"/><path class="edge" d="M339 131H231"/>
+    <path class="edge" d="M581 105H689"/><path class="edge" d="M690 131H582"/>
+    <text x="284" y="92" class="protocol">MCP</text>
+    <text x="284" y="155" class="protocol">ACP</text>
+    <text x="635" y="92" class="protocol">App Server</text>
+    <text x="635" y="155" class="protocol">Events</text>
+  </g>
+</svg>
