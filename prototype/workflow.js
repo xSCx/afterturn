@@ -4,20 +4,18 @@ const Afterturn = (() => {
     {
       id: "csv", title: "修复 CSV 导出丢行",
       request: "把 CSV 导出漏掉最后一行的问题交给 Codex。先别提交。",
-      plan: "我会分别检查文件末尾有换行符和没有换行符的情况。",
+      topic: "CSV 导出", progress: "正在修复丢行问题", remaining: "还差无换行符的用例",
       checks: ["末尾有换行符", "末尾无换行符"],
       instruction: "两种文件结尾一起测",
-      followup: "还缺末尾没有换行符的用例。我已请 Codex 在原会话补测。",
-      result: "两种结尾都保留了最后一行。变更留在工作区，尚未提交。"
+      result: "丢行已修复，两种结尾均通过测试，尚未提交。"
     },
     {
       id: "search", title: "排查搜索结果重复",
       request: "再开一个独立任务，查一下翻页时为什么会出现重复结果。只读检查。",
-      plan: "我会核对两页的结果和分页位置，只查原因。",
+      topic: "搜索重复", progress: "正在排查翻页重复的原因", remaining: "已复现，原因待确认",
       checks: ["复现跨页重复", "定位分页边界"],
       instruction: "同时核对前后两页的游标",
-      followup: "已复现重复，还没确认边界条件。我已请 Codex 对照两页的游标。",
-      result: "下一页又包含了上一页的最后一条记录。建议从游标之后开始读取。没有修改文件。"
+      result: "下一页重复包含上一页的末条记录。未改代码。"
     }
   ]
 
@@ -29,53 +27,102 @@ const Afterturn = (() => {
     return { tasks: [], messages: [] }
   }
 
+  // The fixture supplies the requested items explicitly. The real service
+  // will need to check coverage against the original user message as well.
+  function newTask(id) {
+    return {
+      id, harness: "codex", session: "demo-" + id, attempt: 1,
+      phase: "running", owner: "agy", guided: false, passed: [],
+      history: ["agy 派发任务，Codex 开始执行"]
+    }
+  }
+
+  function progress(task) {
+    const sample = examples.find(item => item.id === task.id)
+    switch (task.phase) {
+      case "review": return task.blocked ? "缺少验收结果，请决定是否重试" : "结果已到，请交回验收"
+      case "done": return sample.result
+      case "cancelled": return "已取消"
+      case "running": return task.attempt === 1 ? sample.progress : sample.remaining
+    }
+  }
+
+  // A snapshot comes from the complete task list, never the selected chat.
+  function brief(tasks) {
+    const order = { review: 0, running: 1, done: 2, cancelled: 3 }
+    return [...tasks].sort((a, b) => order[a.phase] - order[b.phase]).map(task => {
+      const sample = examples.find(item => item.id === task.id)
+      const report = progress(task)
+      return (task.phase === "review" ? "需要你处理 · " : "") + sample.topic + "，" + report + (report.endsWith("。") ? "" : "。")
+    }).join("\n")
+  }
+
   // Commands target a specific task and attempt. Old completions cannot
   // satisfy a new attempt, even when the native session has been reused.
   function step(state, cmd) {
+    if (cmd.type === "batch") {
+      if (state.tasks.length) return state
+      const tasks = examples.map(item => newTask(item.id))
+      return { tasks, messages: [
+        { speaker: "you", text: "修复 CSV 导出丢行，先别提交。再查查搜索翻页为什么重复，只查原因。" },
+        { speaker: "agy", text: "两项都在处理。导出只修不提交，搜索只查原因。" }
+      ] }
+    }
+    if (cmd.type === "ask" && state.tasks.length) {
+      return { ...state, messages: [...state.messages,
+        { speaker: "you", text: "现在进展如何？" }, { speaker: "agy", text: brief(state.tasks) }
+      ] }
+    }
     const sample = examples.find(item => item.id === cmd.id)
     if (!sample) return state
     const prev = state.tasks.find(task => task.id === cmd.id)
     const messages = [...state.messages]
     const say = (speaker, text) => messages.push({ id: cmd.id, speaker, text })
-    const task = prev ? { ...prev, history: [...prev.history] } : {
-      id: cmd.id, harness: "codex", session: "demo-" + cmd.id, attempt: 1,
-      phase: "running", owner: "agy", guided: false, passed: [], history: []
-    }
+    const task = prev ? { ...prev, history: [...prev.history] } : newTask(cmd.id)
 
     if (cmd.type === "delegate") {
       if (prev) return state
       say("you", sample.request)
-      say("agy", "已交给 Codex。" + sample.plan)
-      task.history.push("agy 派发任务，Codex 开始执行")
+      say("agy", progress(task) + "。")
     } else if (!prev || cmd.attempt !== prev.attempt) {
       return state
-    } else if (cmd.type === "ask") {
-      say("you", "「" + sample.title + "」进展如何？")
-      const report = {
-        running: task.attempt === 2 ? "Codex 正在补齐第二项证据。"
-          : task.guided ? "Codex 已收到你的补充要求，正在核对两项证据。" : "Codex 正在核对第一项。",
-        review: "证据已送达，等你决定是否交回验收。",
-        done: sample.result, cancelled: "任务已取消，已收到的证据仍可查看。"
-      }
-      say("agy", report[task.phase])
+    } else if (cmd.type === "explain") {
+      say("you", sample.topic + "是怎么处理的？")
+      say("agy", task.history.join("。") + "。")
+      return { ...state, messages }
     } else if (["done", "cancelled"].includes(task.phase)) {
       return state
     } else if (cmd.type === "cancel") {
       task.phase = "cancelled"
       task.history.push("你取消了任务")
-      say("agy", "「" + sample.title + "」已取消。迟到的结果不会重新开启任务。")
+      say("agy", "已取消。")
     } else if (cmd.type === "take" && task.owner === "agy") {
       task.owner = "you"
       task.history.push("你接管了原会话，自动验收暂停")
-      say("agy", "你已接管「" + sample.title + "」。收到结果后我会等你交回。")
     } else if (cmd.type === "steer" && task.owner === "you" && task.phase === "running"
                && task.attempt === 1 && !task.guided) {
       task.guided = true
       task.history.push("你对 Codex 说「" + sample.instruction + "」")
-    } else if (cmd.type === "return" && task.owner === "you") {
+    } else if (cmd.type === "resolve" && task.phase === "review" && cmd.session === task.session) {
+      // A decision in the conversation belongs to its original task, even
+      // when a different workspace is now selected. Check before consuming it.
+      const action = task.blocked ? "retry" : "return"
+      if (cmd.action !== action) return state
+      const resolved = step(state, { type: action, id: task.id, attempt: task.attempt })
+      if (resolved === state) return state
+      const after = resolved.tasks.find(item => item.id === task.id)
+      if (after.phase !== "running") return resolved
+      const text = task.blocked ? "已恢复执行。" : sample.remaining + "，正在补充。"
+      return { ...resolved, messages: [...resolved.messages, { speaker: "agy", id: task.id, text }] }
+    } else if (cmd.type === "retry" && task.blocked && task.phase === "review") {
+      task.blocked = false
+      task.owner = "agy"
+      task.phase = "running"
+      task.attempt++
+      task.history.push("你同意再试一轮")
+    } else if (cmd.type === "return" && task.owner === "you" && !task.blocked) {
       task.owner = "agy"
       task.history.push("你把会话交回 agy")
-      if (task.phase === "running") say("agy", "已接手「" + sample.title + "」。我会继续核对结果。")
     } else if (cmd.type === "deliver" && task.phase === "running") {
       if (cmd.session !== task.session || cmd.harness !== task.harness) return state
       // Only predeclared evidence IDs from the mock adapter are accepted.
@@ -93,16 +140,15 @@ const Afterturn = (() => {
       if (sample.checks.every((_, i) => task.passed.includes(i))) {
         task.phase = "done"
         task.history.push("agy 已核对全部证据")
-        say("agy", "已验收。" + sample.result)
+        say("agy", sample.result)
       } else if (task.attempt === 1 && task.passed.includes(0)) {
         task.attempt++
         task.phase = "running"
-        task.history.push("agy 要求补充证据，继续原会话")
-        say("agy", sample.followup)
+        task.history.push("agy 要求原会话补充「" + sample.checks[1] + "」")
       } else {
         task.owner = "you"
+        task.blocked = true
         task.history.push("证据仍不完整，暂停并交给你")
-        say("agy", "「" + sample.title + "」缺少验收证据。我已暂停自动重试，等你决定。")
       }
     }
     return {
@@ -118,7 +164,7 @@ const Afterturn = (() => {
     }
   }
 
-  return { examples, status, initial, step, delivery }
+  return { examples, status, initial, step, delivery, brief, progress }
 })()
 
 if (typeof module !== "undefined") module.exports = Afterturn

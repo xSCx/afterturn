@@ -1,9 +1,9 @@
 "use strict"
 
-const { examples, status, initial, step, delivery } = Afterturn
+const { examples, status, initial, step, delivery, progress } = Afterturn
 const key = "afterturn.demo.v1"
 const byId = id => document.getElementById(id)
-const start = () => [{ type: "delegate", id: examples[0].id }]
+const start = () => [{ type: "batch" }]
 let commands, state, selected
 
 function noStorage() {
@@ -54,80 +54,116 @@ const example = id => examples.find(s => s.id === id)
 const next = () => examples.find(s => !state.tasks.some(t => t.id === s.id))
 const finished = task => ["done", "cancelled"].includes(task.phase)
 
-function render(scroll) {
+function panel(id) {
+  for (const button of document.querySelectorAll("[data-panel]")) {
+    const active = id === button.dataset.panel
+    button.setAttribute("aria-pressed", active)
+    byId(button.dataset.panel).hidden = !active
+  }
+}
+
+function renderMessages() {
   const messages = byId("messages")
   messages.replaceChildren(...state.messages.map(({ speaker, text, id }) => {
     const row = element("div", "", "message " + speaker)
-    if (speaker === "agy") {
-      row.append(element("strong", "agy"))
-      const link = element("button", example(id).title + " ↗", "taskLink")
+    row.append(element("strong", speaker === "agy" ? "agy" : "你"))
+    if (speaker === "agy" && id) {
+      const link = element("button", example(id).topic + " ↗", "taskLink")
       link.dataset.select = id
       row.append(link)
     }
     row.append(element("p", text))
     return row
   }))
-  if (scroll) messages.scrollTop = messages.scrollHeight
+  messages.scrollTop = messages.scrollHeight
+}
+
+function render() {
   byId("delegate").hidden = !next()
-  byId("count").textContent = state.tasks.filter(t => !finished(t)).length + " 项进行中"
+  byId("count").textContent = state.tasks.filter(t => !finished(t)).length + " 项未完"
   byId("tasks").replaceChildren(...state.tasks.map(task => {
     const btn = element("button", "")
     btn.dataset.select = task.id
     btn.setAttribute("aria-pressed", task.id === selected)
-    btn.append(element("span", example(task.id).title), element("span", status[task.phase], task.phase))
+    btn.append(element("span", example(task.id).title),
+      element("small", "Codex · " + (task.phase === "review" ? "等你处理" : status[task.phase]), task.phase))
     return btn
+  }))
+
+  // Outstanding decisions survive subsequent chat and disappear once resolved.
+  const pending = state.tasks.filter(t => t.phase === "review")
+  byId("attention").replaceChildren(...pending.map(task => {
+    const card = element("div", "", "decision")
+    const title = element("strong", "需要你处理 · " + example(task.id).topic)
+    const detail = element("p", task.blocked ? "验收结果不完整。再试一次只会补查缺项。"
+      : "你接管的会话已交付。交回后，agy 会验收并按需补测。")
+    const controls = element("div", "", "actions")
+    const resolve = element("button", task.blocked ? "再试一次" : "交回验收")
+    Object.assign(resolve.dataset, {
+      resolve: task.id, session: task.session, attempt: task.attempt,
+      operation: task.blocked ? "retry" : "return"
+    })
+    const open = element("button", "查看这项任务 ↗", "quiet")
+    open.dataset.select = task.id
+    controls.append(resolve, open)
+    card.append(title, detail, controls)
+    return card
   }))
 
   const task = current()
   const done = finished(task)
   const mine = task.owner === "you"
-  byId("session").textContent = task.session + " · 第 " + task.attempt + " 轮"
+  byId("session").textContent = "Codex  /  " + task.session
+  byId("selected").textContent = example(selected).title
+  byId("explain").textContent = "追问" + example(selected).topic + "过程"
   byId("checks").replaceChildren(...example(selected).checks.map((text, index) => {
     const passed = task.passed.includes(index)
     return element("li", (passed ? "✓  " : "○  ") + text, passed ? "passed" : "")
   }))
   byId("history").replaceChildren(...task.history.map(line => element("li", line)))
-  byId("decision").textContent = done
-    ? (task.phase === "done" ? example(selected).result : "已停止，保留会话记录。")
-    : mine ? (task.phase === "review" ? "结果已收到。交回后，agy 会继续验收。" : "你正在接管，agy 已暂停自动验收。")
-    : task.guided ? "Codex 已收到补充要求，将一起核对两项证据。"
-    : task.attempt === 1 ? "模拟一次证据不全的交付，观察 agy 如何跟进。" : "agy 已要求补充证据，Codex 在原会话继续。"
+  byId("decision").textContent = (mine && task.phase === "running" ? "你已接管。" : "") + progress(task)
   byId("steer").hidden = !mine || task.guided || task.phase !== "running" || task.attempt !== 1
   byId("steer").textContent = "告诉 Codex「" + example(selected).instruction + "」"
   byId("deliver").hidden = task.phase !== "running"
   byId("deliver").textContent = task.attempt === 1 ? "模拟 Codex 交付" : "模拟补充证据"
   byId("owner").hidden = byId("cancel").hidden = done
-  byId("owner").dataset.action = mine ? "return" : "take"
-  byId("owner").textContent = mine ? "交回 agy 验收" : "接管会话"
+  byId("owner").dataset.action = task.blocked ? "retry" : mine ? "return" : "take"
+  byId("owner").textContent = task.blocked ? "再试一次" : mine ? "交回 agy" : "接管会话"
 }
 
 document.addEventListener("click", event => {
   const button = event.target.closest("button")
   if (!button) return
-  const { action, select } = button.dataset
+  const { action, select, panel: view, resolve, session, attempt, operation } = button.dataset
+  if (view) return panel(view)
+  const previous = state
   if (select) {
     selected = select
+    panel("summary")
   } else if (action === "reset") {
     reset()
+    panel("summary")
   } else {
     const task = current()
-    const command = action === "delegate" ? { type: action, id: next()?.id }
+    const command = resolve ? { type: "resolve", id: resolve, session, attempt: Number(attempt), action: operation }
+      : action === "delegate" ? { type: action, id: next()?.id }
       : action === "deliver" ? delivery(task)
       : { type: action, id: selected, attempt: task.attempt }
     const updated = step(state, command)
     if (updated === state) return
     state = updated
-    selected = command.id
+    if (!resolve) selected = command.id
     commands.push(command)
   }
   save()
-  render(!select)
+  if (action === "reset" || previous.messages.length !== state.messages.length) renderMessages()
+  render()
   if (select) {
-    const active = byId("tasks").querySelector('[aria-pressed="true"]')
-    active.focus({ preventScroll: true })
-    active.scrollIntoView({ block: "nearest" })
+    byId("tasks").querySelector('[aria-pressed="true"]').focus({ preventScroll: true })
+    byId("selected").scrollIntoView({ block: "nearest" })
   }
 })
 
 restore()
-render(true)
+renderMessages()
+render()

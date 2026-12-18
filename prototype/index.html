@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
   <title>Afterturn · 离线演示</title>
   <link rel="stylesheet" href="style.css">
@@ -13,10 +13,10 @@
 <body>
   <header>
     <div class="brand">
-      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-        <rect width="32" height="32" rx="10" fill="#174a3e"/>
-        <path d="M7 10h11a6 6 0 0 1 0 12H9m4-4-4 4 4 4" fill="none" stroke="#e0f99a" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="8" cy="10" r="3" fill="#e0f99a"/>
+      <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#84baff"/>
+        <path d="M7 10h11a6 6 0 0 1 0 12H9m4-4-4 4 4 4" fill="none" stroke="#131b28" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="8" cy="10" r="3" fill="#131b28"/>
       </svg>
       Afterturn
     </div>
@@ -26,31 +26,38 @@
     <button data-action="reset" class="quiet">重新开始</button>
   </header>
   <main>
+    <aside>
+      <div class="section-title"><h2>工作区</h2><span id="count"></span></div>
+      <nav id="tasks" aria-label="选择任务工作区"></nav>
+    </aside>
     <section class="conversation">
-      <div class="section-title">
-        <h1>主对话</h1>
-        <span class="pill"><i></i> agy · Antigravity</span>
-      </div>
+      <div class="bar"><h1>主对话</h1><span>agy · Antigravity</span></div>
       <div id="messages" role="log" aria-label="聊天记录" tabindex="0"></div>
+      <div id="attention" aria-live="polite"></div>
       <div class="composer">
-        <span class="caption">继续对话</span>
-        <div class="actions">
-          <button data-action="ask">问当前任务进度</button>
-          <button data-action="delegate" id="delegate">＋ 另查搜索结果重复</button>
-        </div>
+        <button data-action="ask">全部进度</button>
+        <button data-action="explain" id="explain">追问过程</button>
+        <button data-action="delegate" id="delegate" hidden>＋ 另查搜索结果重复</button>
       </div>
     </section>
-    <aside>
-      <div class="section-title"><h2>后台任务</h2><span id="count"></span></div>
-      <nav id="tasks" aria-label="选择后台任务"></nav>
-      <section class="detail" aria-label="任务详情">
-        <div class="meta"><strong>Codex</strong><span id="session"></span></div>
-        <h3>验收条件</h3>
-        <ul id="checks"></ul>
-        <h3>会话记录</h3>
-        <ol id="history"></ol>
+    <section class="detail" aria-label="当前任务">
+      <div class="bar" role="group" aria-label="任务视图">
+        <button data-panel="summary" aria-pressed="true">概览</button>
+        <button data-panel="record" aria-pressed="false">会话记录</button>
+      </div>
+      <div class="content">
+        <div class="meta"><span id="session"></span></div>
+        <h2 id="selected"></h2>
+        <p id="decision" role="status"></p>
+        <section id="summary">
+          <h3>验收条件</h3>
+          <ul id="checks"></ul>
+        </section>
+        <section id="record" hidden>
+          <h3>执行过程</h3>
+          <ol id="history"></ol>
+        </section>
         <div class="controls">
-          <p id="decision" role="status"></p>
           <button id="steer" data-action="steer" hidden></button>
           <button class="primary" data-action="deliver" id="deliver">模拟 Codex 交付</button>
           <div class="actions">
@@ -58,8 +65,8 @@
             <button data-action="cancel" id="cancel" class="quiet">取消任务</button>
           </div>
         </div>
-      </section>
-    </aside>
+      </div>
+    </section>
   </main>
   <noscript>请启用 JavaScript 体验本地演示。</noscript>
 </body>
