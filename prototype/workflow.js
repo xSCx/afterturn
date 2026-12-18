@@ -1,5 +1,14 @@
 // The prototype records only fixture IDs and commands. Replay never calls a CLI.
 const Afterturn = (() => {
+  function sample(id, title, topic, checks, result) {
+    return {
+      id, title, topic, checks, result, request: title,
+      instruction: "一并确认「" + checks[1] + "」",
+      progress: "正在核对「" + checks[0] + "」",
+      remaining: "还需核对「" + checks[1] + "」"
+    }
+  }
+
   const examples = [
     {
       id: "csv", title: "修复 CSV 导出丢行",
@@ -16,7 +25,17 @@ const Afterturn = (() => {
       checks: ["复现跨页重复", "定位分页边界"],
       instruction: "同时核对前后两页的游标",
       result: "下一页重复包含上一页的末条记录。未改代码。"
-    }
+    },
+    sample("headers", "核对字段顺序", "字段顺序", ["字段名称一致", "列顺序一致"], "列名和顺序与原表一致。"),
+    sample("encoding", "验证中文编码", "中文编码", ["中文可读", "特殊符号保留"], "中文和特殊符号均可正常读取。"),
+    sample("sort", "检查同分排序", "同分排序", ["重复查询顺序一致", "翻页边界稳定"], "同分记录顺序稳定。"),
+    sample("filter", "复查筛选条件", "结果筛选", ["时间范围一致", "标签未丢失"], "翻页保留了全部筛选条件。"),
+    sample("roles", "核对角色权限", "角色权限", ["访客只读", "编辑可写"], "访客和编辑的权限符合预期。"),
+    sample("audit", "检查操作历史", "操作历史", ["关联操作者", "关联修改时间"], "修改记录可追溯到操作人和时间。"),
+    sample("links", "检查站内链接", "站内链接", ["页面可达", "锚点有效"], "站内页面和锚点均可访问。"),
+    sample("nav", "验证移动端导航", "移动导航", ["目录可展开", "文章可定位"], "移动端目录可正常定位文章。"),
+    sample("snippet", "复核入门命令", "入门命令", ["依赖说明完整", "示例可运行"], "入门命令与示例一致。"),
+    sample("copy", "检查代码复制", "代码复制", ["换行保留", "缩进保留"], "多行代码复制后保留格式。")
   ]
 
   const status = {
@@ -62,7 +81,7 @@ const Afterturn = (() => {
   function step(state, cmd) {
     if (cmd.type === "batch") {
       if (state.tasks.length) return state
-      const tasks = examples.map(item => newTask(item.id))
+      const tasks = ["csv", "search"].map(newTask)
       return { tasks, messages: [
         { speaker: "you", text: "修复 CSV 导出丢行，先别提交。再查查搜索翻页为什么重复，只查原因。" },
         { speaker: "agy", text: "两项都在处理。导出只修不提交，搜索只查原因。" }
@@ -164,7 +183,7 @@ const Afterturn = (() => {
     }
   }
 
-  return { examples, status, initial, step, delivery, brief, progress }
+  return { examples, status, initial, newTask, step, delivery, brief, progress }
 })()
 
 if (typeof module !== "undefined") module.exports = Afterturn

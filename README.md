@@ -1,34 +1,44 @@
 # Afterturn
 
-本地优先的多 Agent 任务协调层。通过一个主会话向不同的 Agent 分派工作，独立跟踪每项任务，直到结果通过验收。
+**English** · [简体中文](README.zh-CN.md)
 
-[English](README.en.md) · [架构设计](docs/architecture.md) · [交互设计](docs/product.md) · [运行原型](docs/prototype.md)
+A local-first coordination layer for agent harnesses. Delegate work from one conversation and track each task through acceptance.
 
-> **项目状态**　任务状态机和离线界面已可运行。Antigravity 与 Codex 的原生接入仍在设计中。
+[Architecture (中文)](docs/architecture.md) · [Interaction design (中文)](docs/product.md) · [Prototype guide (中文)](docs/prototype.md)
 
-## 架构
+> **Project status**　The task state machine and offline UI are available. Native Antigravity and Codex integrations are in design.
 
-Afterturn 将任务状态保存在对话之外。每个 Agent 使用自己的运行环境（Harness），保留原生会话、工具和权限。协调层负责记录交付条件、关联执行结果，并在需要验收或人工决定时唤醒主会话。
+## Architecture
 
-![目标架构。Antigravity 通过 ACP 和 MCP 连接 Afterturn，后者通过 App Server 管理独立的 Codex 工作会话。](docs/runtime.svg)
+Afterturn keeps task state outside the conversation. Each harness owns its sessions, tools and permissions. The coordinator records acceptance criteria, matches results to attempts and brings decisions back to the main conversation.
 
-首个集成目标是用 [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) 协调多个 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 会话。一次请求可以拆成多项任务，每项任务可以在同一原生会话里执行多轮。用户接管其中一项时，其余任务可以继续。
+![Proposed architecture. Antigravity connects to Afterturn over ACP and MCP. Afterturn manages independent Codex sessions through App Server.](docs/runtime.svg)
 
-## 可靠性
+The first integration targets [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) as the coordinator and [Codex App Server](https://learn.chatgpt.com/docs/app-server) for execution. One request can span several tasks. Each task can take multiple attempts in the same native session. Taking over one task leaves the others running.
 
-执行结束和验收通过是两个独立事件。如果测试命令成功退出，却只覆盖了两项验收条件中的一项，任务仍未完成。协调层会保留已有结果，要求原会话补测。
+## Project overview
 
-| 场景 | 当前状态机的处理方式 |
+Each project groups tasks by goal. A goal has one lead and a measurable acceptance criterion. The overview shows how many goals and tasks are running, what has passed review and which decisions need you.
+
+Task progress counts accepted tasks against the full project scope. Cancelling a task does not increase progress. A goal with all tasks accepted still awaits a separate review by its lead.
+
+[View the project overview](docs/overview.png) · [Explore the state model](prototype/projects.js)
+
+## Reliability
+
+Execution and acceptance are separate events. A test command can exit successfully while covering only one of two required cases. The task stays open, and the coordinator can request the missing evidence in the same session.
+
+| Scenario | State machine behavior |
 | --- | --- |
-| 多任务并行 | 从完整任务列表生成进度，优先列出需要用户处理的事项 |
-| 结果重复或迟到 | 校验任务、会话和执行轮次，拒绝过期结果 |
-| 用户中途接管 | 保留执行结果，暂停自动验收，交回后继续 |
-| 在另一工作区作出决定 | 按原消息对应的任务和轮次执行，拒绝重复操作 |
-| 刷新界面 | 重放本地操作记录，恢复尚未处理的任务和决定 |
+| Concurrent tasks | Build status from the complete task list, with pending decisions first. |
+| Duplicate or late result | Check the task, session and attempt before applying a result. |
+| Human takeover | Retain incoming results and defer automatic review until handback. |
+| Decision from another workspace | Route the action to the original task and attempt. Reject duplicate actions. |
+| Browser reload | Replay local commands to recover pending work and decisions. |
 
-这些行为由[状态测试](tests/workflow.test.js)覆盖。原生进程中断、跨进程恢复和权限执行仍需集成验证。
+The [state tests](tests/workflow.test.js) cover these behaviors. Native process interruption, crash recovery and permission enforcement still require integration testing.
 
-## 本地运行
+## Run locally
 
 ```sh
 git clone https://github.com/xSCx/afterturn.git
@@ -36,4 +46,4 @@ cd afterturn
 node --test tests/*.test.js
 ```
 
-测试使用 Node.js 22 或更高版本，无第三方依赖。浏览器可直接打开 `prototype/index.html`，无需启动服务或配置模型凭据。[查看界面与验证场景](docs/prototype.md)
+Tests use Node.js 22 or later with no external dependencies. Open `prototype/index.html` directly in a browser to explore the offline UI in Chinese. It requires no server or model credentials.

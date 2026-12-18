@@ -8,6 +8,7 @@
   <title>Afterturn · 离线演示</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="workflow.js"></script>
+  <script defer src="projects.js"></script>
   <script defer src="ui.js"></script>
 </head>
 <body>
@@ -23,24 +24,41 @@
     <span class="label">离线演示</span>
     <span class="spacer"></span>
     <span class="hint" id="storage">仅模拟任务，不连接模型</span>
-    <button data-action="reset" class="quiet">重新开始</button>
+    <button data-action="reset" class="quiet">重置当前项目</button>
   </header>
   <main>
     <aside>
-      <div class="section-title"><h2>工作区</h2><span id="count"></span></div>
-      <nav id="tasks" aria-label="选择任务工作区"></nav>
+      <div class="section-title"><h2>项目</h2></div>
+      <nav id="projects" aria-label="选择项目"></nav>
+      <div class="rail">
+        <div class="section-title"><h2>目标与任务</h2><span id="count"></span></div>
+        <nav id="tasks" aria-label="选择任务工作区"></nav>
+      </div>
     </aside>
-    <section class="conversation">
-      <div class="bar"><h1>主对话</h1><span>agy · Antigravity</span></div>
+    <div class="bar" id="tabs" role="group" aria-label="项目视图">
+      <button data-view="overview" aria-pressed="true">项目概览</button>
+      <button data-view="chat" aria-pressed="false">主对话</button>
+      <span id="context"></span>
+    </div>
+    <section id="overview" aria-label="项目概览">
+      <div class="board">
+        <div class="boardTitle"><h1 id="name"></h1><span id="completed"></span></div>
+        <div id="metrics" aria-live="polite"></div>
+        <div id="pending"></div>
+        <div class="listTitle"><h2>项目目标</h2><span>按已验收任务数计算进度</span></div>
+        <div id="goals"></div>
+      </div>
+    </section>
+    <section class="conversation" hidden>
       <div id="messages" role="log" aria-label="聊天记录" tabindex="0"></div>
       <div id="attention" aria-live="polite"></div>
       <div class="composer">
         <button data-action="ask">全部进度</button>
         <button data-action="explain" id="explain">追问过程</button>
-        <button data-action="delegate" id="delegate" hidden>＋ 另查搜索结果重复</button>
+        <button data-view="overview">返回概览</button>
       </div>
     </section>
-    <section class="detail" aria-label="当前任务">
+    <section class="detail" aria-label="当前任务" hidden>
       <div class="bar" role="group" aria-label="任务视图">
         <button data-panel="summary" aria-pressed="true">概览</button>
         <button data-panel="record" aria-pressed="false">会话记录</button>
