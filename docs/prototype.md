@@ -1,6 +1,8 @@
 # 离线原型
 
-[English README](../README.md) · [中文首页](../README.zh-CN.md) · [交互设计](product.md) · [项目状态测试](../tests/projects.test.js)
+[English](prototype.en.md) · **简体中文**
+
+[中文首页](../README.zh-CN.md) · [交互设计](product.md)
 
 下载仓库后，用浏览器打开 `prototype/index.html`。两个示例项目使用预设任务和回复。原型不联网，不调用模型，也不会读写你的项目。
 

@@ -36,14 +36,14 @@ Afterturn 将任务状态保存在对话之外。每个 Agent 使用自己的运
 | 在另一工作区作出决定 | 按原消息对应的任务和轮次执行，拒绝重复操作 |
 | 刷新界面 | 重放本地操作记录，恢复尚未处理的任务和决定 |
 
-这些行为由[状态测试](tests/workflow.test.js)覆盖。原生进程中断、跨进程恢复和权限执行仍需集成验证。
+[离线原型](docs/prototype.md)可以演示上述行为。原生进程中断、跨进程恢复和权限控制还需要接入真实会话验证。
 
 ## 本地运行
 
 ```sh
 git clone https://github.com/xSCx/afterturn.git
 cd afterturn
-node --test tests/*.test.js
+open prototype/index.html
 ```
 
-测试使用 Node.js 22 或更高版本，无第三方依赖。浏览器可直接打开 `prototype/index.html`，无需启动服务或配置模型凭据。[查看界面与验证场景](docs/prototype.md)
+最后一条命令适用于 macOS。其他系统可在浏览器中打开 `prototype/index.html`，无需启动服务、安装依赖或配置模型凭据。

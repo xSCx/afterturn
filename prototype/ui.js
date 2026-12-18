@@ -188,7 +188,6 @@ function render() {
   for (const item of document.querySelectorAll("#tabs button")) item.setAttribute("aria-pressed", item.dataset.view === view)
   renderBoard(board)
 
-  // Outstanding decisions survive subsequent chat and disappear once resolved.
   const pending = state.tasks.filter(t => t.phase === "review")
   const inbox = byId(view === "overview" ? "pending" : "attention")
   byId(view === "overview" ? "attention" : "pending").replaceChildren()

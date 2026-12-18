@@ -1,5 +1,3 @@
-// A project owns a fixed scope in this prototype. Only recorded events
-// change progress. Task completion never implies acceptance of a goal.
 const Projects = (() => {
   const flow = typeof module === "undefined" ? Afterturn : require("./workflow")
   const catalog = [

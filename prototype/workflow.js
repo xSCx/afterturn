@@ -1,4 +1,3 @@
-// The prototype records only fixture IDs and commands. Replay never calls a CLI.
 const Afterturn = (() => {
   function sample(id, title, topic, checks, result) {
     return {
@@ -46,8 +45,6 @@ const Afterturn = (() => {
     return { tasks: [], messages: [] }
   }
 
-  // The fixture supplies the requested items explicitly. The real service
-  // will need to check coverage against the original user message as well.
   function newTask(id) {
     return {
       id, harness: "codex", session: "demo-" + id, attempt: 1,
@@ -66,7 +63,6 @@ const Afterturn = (() => {
     }
   }
 
-  // A snapshot comes from the complete task list, never the selected chat.
   function brief(tasks) {
     const order = { review: 0, running: 1, done: 2, cancelled: 3 }
     return [...tasks].sort((a, b) => order[a.phase] - order[b.phase]).map(task => {
@@ -76,8 +72,6 @@ const Afterturn = (() => {
     }).join("\n")
   }
 
-  // Commands target a specific task and attempt. Old completions cannot
-  // satisfy a new attempt, even when the native session has been reused.
   function step(state, cmd) {
     if (cmd.type === "batch") {
       if (state.tasks.length) return state
@@ -123,8 +117,6 @@ const Afterturn = (() => {
       task.guided = true
       task.history.push("你对 Codex 说「" + sample.instruction + "」")
     } else if (cmd.type === "resolve" && task.phase === "review" && cmd.session === task.session) {
-      // A decision in the conversation belongs to its original task, even
-      // when a different workspace is now selected. Check before consuming it.
       const action = task.blocked ? "retry" : "return"
       if (cmd.action !== action) return state
       const resolved = step(state, { type: action, id: task.id, attempt: task.attempt })
@@ -144,7 +136,6 @@ const Afterturn = (() => {
       task.history.push("你把会话交回 agy")
     } else if (cmd.type === "deliver" && task.phase === "running") {
       if (cmd.session !== task.session || cmd.harness !== task.harness) return state
-      // Only predeclared evidence IDs from the mock adapter are accepted.
       const checks = cmd.checks
       if (!Array.isArray(checks) || !checks.every(i => Number.isInteger(i) && sample.checks[i])) return state
       task.passed = [...new Set(checks)]
@@ -154,7 +145,6 @@ const Afterturn = (() => {
       return state
     }
 
-    // Deterministic stand-in for the coordinator's review, never a real inference.
     if (task.phase === "review" && task.owner === "agy") {
       if (sample.checks.every((_, i) => task.passed.includes(i))) {
         task.phase = "done"

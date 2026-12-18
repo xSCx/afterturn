@@ -96,7 +96,6 @@ ol li:last-child::before { background: var(--blue) }
   .section-title { height: 35px }
 }
 
-/* Project navigation and overview */
 [hidden] { display: none !important }
 main { grid-template-rows: 39px minmax(0, 1fr); grid-template-columns: minmax(222px, 19%) minmax(0, 1fr) minmax(300px, 26%) }
 aside { grid-row: 1 / 3 }

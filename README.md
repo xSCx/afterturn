@@ -4,7 +4,7 @@
 
 A local-first coordination layer for agent harnesses. Delegate work from one conversation and track each task through acceptance.
 
-[Architecture (中文)](docs/architecture.md) · [Interaction design (中文)](docs/product.md) · [Prototype guide (中文)](docs/prototype.md)
+[Architecture](docs/architecture.en.md) · [Interaction design](docs/product.en.md) · [Prototype guide](docs/prototype.en.md)
 
 > **Project status**　The task state machine and offline UI are available. Native Antigravity and Codex integrations are in design.
 
@@ -36,14 +36,14 @@ Execution and acceptance are separate events. A test command can exit successful
 | Decision from another workspace | Route the action to the original task and attempt. Reject duplicate actions. |
 | Browser reload | Replay local commands to recover pending work and decisions. |
 
-The [state tests](tests/workflow.test.js) cover these behaviors. Native process interruption, crash recovery and permission enforcement still require integration testing.
+The [offline prototype](docs/prototype.en.md) illustrates these behaviors. Native process interruption, crash recovery and permission enforcement still need validation with live sessions.
 
 ## Run locally
 
 ```sh
 git clone https://github.com/xSCx/afterturn.git
 cd afterturn
-node --test tests/*.test.js
+open prototype/index.html
 ```
 
-Tests use Node.js 22 or later with no external dependencies. Open `prototype/index.html` directly in a browser to explore the offline UI in Chinese. It requires no server or model credentials.
+The last command opens the prototype on macOS. On other platforms, open `prototype/index.html` in a browser. No server, packages or model credentials are required.
