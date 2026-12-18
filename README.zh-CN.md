@@ -4,9 +4,9 @@
 
 本地优先的多 Agent 任务协调层。通过一个主会话向不同的 Agent 分派工作，独立跟踪每项任务，直到结果通过验收。
 
-[架构设计](docs/architecture.md) · [交互设计](docs/product.md) · [运行原型](docs/prototype.md)
+[架构设计](docs/architecture.md) · [交互设计](docs/product.md) · [运行原型](docs/prototype.md) · [cmux 接入](docs/cmux.md)
 
-> **项目状态**　任务状态机和离线界面已可运行。Antigravity 与 Codex 的原生接入仍在设计中。
+> **项目状态**　已支持读取 cmux 会话状态。任务归类和验收由用户手动完成，Antigravity 与 Codex 的直接调度仍在设计中。
 
 ## 架构
 
@@ -40,10 +40,14 @@ Afterturn 将任务状态保存在对话之外。每个 Agent 使用自己的运
 
 ## 本地运行
 
+下面的命令打开独立预览。它只使用示例数据，不连接 cmux。
+
 ```sh
 git clone https://github.com/xSCx/afterturn.git
 cd afterturn
-open prototype/index.html
+open cmux/web/index.html
 ```
 
-最后一条命令适用于 macOS。其他系统可在浏览器中打开 `prototype/index.html`，无需启动服务、安装依赖或配置模型凭据。
+最后一条命令适用于 macOS。其他系统可在浏览器中打开 `cmux/web/index.html`，无需启动服务、安装依赖或配置模型凭据。
+
+[cmux 接入指南](docs/cmux.md)介绍真实状态读取、命令行和工作区接入。[交互原型](docs/prototype.md)单独演示派活和验收流程。

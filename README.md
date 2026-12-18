@@ -4,9 +4,9 @@
 
 A local-first coordination layer for agent harnesses. Delegate work from one conversation and track each task through acceptance.
 
-[Architecture](docs/architecture.en.md) · [Interaction design](docs/product.en.md) · [Prototype guide](docs/prototype.en.md)
+[Architecture](docs/architecture.en.md) · [Interaction design](docs/product.en.md) · [Prototype guide](docs/prototype.en.md) · [cmux adapter](docs/cmux.en.md)
 
-> **Project status**　The task state machine and offline UI are available. Native Antigravity and Codex integrations are in design.
+> **Project status**　The cmux adapter discovers existing agent sessions. Task tracking and acceptance are manual. Direct Antigravity and Codex orchestration is still in design.
 
 ## Architecture
 
@@ -40,10 +40,14 @@ The [offline prototype](docs/prototype.en.md) illustrates these behaviors. Nativ
 
 ## Run locally
 
+Open the isolated dashboard with sample sessions. This mode does not contact cmux.
+
 ```sh
 git clone https://github.com/xSCx/afterturn.git
 cd afterturn
-open prototype/index.html
+open cmux/web/index.html
 ```
 
-The last command opens the prototype on macOS. On other platforms, open `prototype/index.html` in a browser. No server, packages or model credentials are required.
+The last command opens the prototype on macOS. On other platforms, open `cmux/web/index.html` in a browser. No server, packages or model credentials are required.
+
+The [cmux adapter guide](docs/cmux.en.md) covers live metadata, the CLI and workspace integration. The separate [interaction prototype](docs/prototype.en.md) simulates delegation and review.
